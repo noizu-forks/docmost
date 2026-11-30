@@ -165,6 +165,17 @@ defmodule DocmostMCP.OAuthTest do
       assert is_binary(cid)
     end
 
+    test "accepts the callback shapes of Codex, Gemini and Grok CLIs (loopback IP/localhost, any port/path)" do
+      uris = ["http://127.0.0.1:41234/callback", "http://localhost:50321/oauth/callback", "http://[::1]:7777/cb"]
+      conn = register(uris)
+      assert conn.status == 201
+      cid = body(conn)["client_id"]
+
+      # Different ephemeral port than registered still matches (RFC 8252).
+      q = authorize_query(cid, %{"redirect_uri" => "http://127.0.0.1:55555/callback"})
+      assert get_authorize(q).status == 200
+    end
+
     test "rejects unsafe or malformed redirect URIs" do
       for bad <- [["javascript:alert(1)"], ["http://evil.example.com/cb"], ["https://x.com/cb#frag"], [], "nope"] do
         conn = register(bad)

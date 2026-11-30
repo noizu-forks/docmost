@@ -52,24 +52,76 @@ function CommandWithCopy({ command }: { command: string }) {
   );
 }
 
+type ClientGuide = {
+  name: string;
+  add: string;
+  authenticate: React.ReactNode;
+  config?: { label: string; snippet: string };
+};
+
 export default function McpConnectSettings() {
   const { t } = useTranslation();
   const mcpUrl = `${getAppUrl()}/mcp`;
 
-  const claudeCode = `claude mcp add --transport http docmost ${mcpUrl}`;
-  const claudeCodeScoped = `claude mcp add --transport http --scope user docmost ${mcpUrl}`;
-  const desktopConfig = JSON.stringify(
+  const clients: ClientGuide[] = [
     {
-      mcpServers: {
-        docmost: {
-          command: "npx",
-          args: ["-y", "mcp-remote", mcpUrl],
-        },
+      name: "Claude Code",
+      add: `claude mcp add --transport http --scope user docmost ${mcpUrl}`,
+      authenticate: (
+        <>
+          {t("Start Claude Code, run")} <Code>/mcp</Code> {t("and choose")}{" "}
+          <Code>docmost</Code> → <Code>Authenticate</Code>. {t("From a shell:")}{" "}
+          <Code>claude mcp login docmost</Code>.
+        </>
+      ),
+    },
+    {
+      name: "OpenAI Codex CLI",
+      add: `codex mcp add docmost --url ${mcpUrl}`,
+      authenticate: (
+        <>
+          <Code>codex mcp login docmost</Code>{" "}
+          {t("(add --no-browser on a machine without a browser).")}
+        </>
+      ),
+      config: {
+        label: "~/.codex/config.toml",
+        snippet: `[mcp_servers.docmost]\nurl = "${mcpUrl}"`,
       },
     },
-    null,
-    2,
-  );
+    {
+      name: "Google Gemini CLI",
+      add: `gemini mcp add --transport http --scope user docmost ${mcpUrl}`,
+      authenticate: (
+        <>
+          {t("Inside Gemini CLI run")} <Code>/mcp auth docmost</Code>.
+        </>
+      ),
+      config: {
+        label: "~/.gemini/settings.json",
+        snippet: JSON.stringify(
+          { mcpServers: { docmost: { httpUrl: mcpUrl } } },
+          null,
+          2,
+        ),
+      },
+    },
+    {
+      name: "xAI Grok CLI",
+      add: `grok mcp add --transport http docmost ${mcpUrl}`,
+      authenticate: (
+        <>
+          {t("The sign-in starts the first time the server is used. Or open")}{" "}
+          <Code>/mcps</Code> {t("in Grok, select docmost and press")}{" "}
+          <Code>i</Code>.
+        </>
+      ),
+      config: {
+        label: "~/.grok/config.toml",
+        snippet: `[mcp_servers.docmost]\nurl = "${mcpUrl}"`,
+      },
+    },
+  ];
 
   return (
     <>
@@ -79,11 +131,9 @@ export default function McpConnectSettings() {
       <Stack gap="lg">
         <Text size="sm" c="dimmed">
           {t(
-            "Connect an AI assistant such as Claude to this workspace over MCP. You sign in with your normal Docmost account in the browser; the assistant then works as you, with exactly your permissions. No tokens to copy.",
+            "Connect an AI assistant to this workspace over MCP. There is no API key or token to copy: the first time a client connects, your browser opens, you sign in to Docmost and click Allow. The assistant then works as you, with exactly your permissions.",
           )}
         </Text>
-
-        <Divider />
 
         <div>
           <Title order={3} size="h4" mb="xs">
@@ -92,47 +142,56 @@ export default function McpConnectSettings() {
           <CommandWithCopy command={mcpUrl} />
         </div>
 
-        <div>
-          <Title order={3} size="h4" mb="xs">
-            {t("Claude Code")}
-          </Title>
-          <List size="sm" type="ordered" spacing="md">
-            <List.Item>
-              {t("Add the server:")}
-              <CommandWithCopy command={claudeCode} />
-              <Text size="xs" c="dimmed" mt={4}>
-                {t("Add --scope user to make it available in every project:")}{" "}
-                <Code>{claudeCodeScoped}</Code>
+        <Divider />
+
+        {clients.map((c) => (
+          <div key={c.name}>
+            <Title order={3} size="h4" mb="xs">
+              {c.name}
+            </Title>
+            <List size="sm" type="ordered" spacing="md">
+              <List.Item>
+                {t("Add the server:")}
+                <CommandWithCopy command={c.add} />
+              </List.Item>
+              <List.Item>
+                {t("Sign in:")} {c.authenticate}{" "}
+                {t(
+                  "Your browser opens; sign in to Docmost if asked, then click Allow.",
+                )}
+              </List.Item>
+            </List>
+            {c.config && (
+              <Text size="xs" c="dimmed" mt="xs">
+                {t("Or add it by hand to")} <Code>{c.config.label}</Code>:
+                <CommandWithCopy command={c.config.snippet} />
               </Text>
-            </List.Item>
-            <List.Item>
-              {t("Start Claude Code, run")} <Code>/mcp</Code>{" "}
-              {t("and choose")} <Code>docmost</Code> →{" "}
-              <Code>Authenticate</Code>.
-            </List.Item>
-            <List.Item>
-              {t(
-                "Your browser opens. Sign in to Docmost if asked, then click Allow. You are returned to Claude Code, connected.",
-              )}
-            </List.Item>
-          </List>
-        </div>
+            )}
+          </div>
+        ))}
+
+        <Divider />
 
         <div>
           <Title order={3} size="h4" mb="xs">
-            {t("Claude Desktop and other clients")}
+            {t("Claude Desktop")}
           </Title>
           <Text size="sm" c="dimmed">
             {t(
-              "Clients that only speak stdio can use the mcp-remote bridge, which performs the same browser sign-in. Add this to claude_desktop_config.json (Settings → Developer → Edit Config), then restart the app:",
+              "Claude Desktop reaches remote servers through the mcp-remote bridge, which performs the same browser sign-in. Add this to claude_desktop_config.json (Settings → Developer → Edit Config) and restart the app:",
             )}
           </Text>
-          <CommandWithCopy command={desktopConfig} />
-          <Text size="sm" c="dimmed" mt="xs">
-            {t(
-              "Clients with native remote-MCP support (Cursor, VS Code, and others) only need the endpoint URL above and the transport set to HTTP / streamable HTTP.",
+          <CommandWithCopy
+            command={JSON.stringify(
+              {
+                mcpServers: {
+                  docmost: { command: "npx", args: ["-y", "mcp-remote", mcpUrl] },
+                },
+              },
+              null,
+              2,
             )}
-          </Text>
+          />
         </div>
 
         <Alert icon={<IconInfoCircle size={16} />} color="blue" variant="light">
@@ -143,17 +202,22 @@ export default function McpConnectSettings() {
             <List size="sm" spacing={4}>
               <List.Item>
                 {t(
-                  "Writes are enabled: connected assistants can create, edit, delete and share pages you can edit. Use a read-only space or a separate account if that is not what you want.",
+                  "Writes are enabled: connected assistants can create, edit, delete and share pages you can edit.",
                 )}
               </List.Item>
               <List.Item>
                 {t(
-                  "Access is limited to your own spaces and permissions, and disabled accounts lose access immediately.",
+                  "The CLI must be able to open a browser on the same machine to receive the sign-in callback (localhost). Over SSH, use the --no-browser or paste-the-URL option your client offers.",
                 )}
               </List.Item>
               <List.Item>
                 {t(
                   "This site only accepts connections from approved networks. Connect from the office, the VPN, or another allowed address.",
+                )}
+              </List.Item>
+              <List.Item>
+                {t(
+                  "Docmost API keys are not accepted by the MCP endpoint; sign-in is the only method.",
                 )}
               </List.Item>
             </List>
@@ -164,21 +228,15 @@ export default function McpConnectSettings() {
           <Title order={3} size="h4" mb="xs">
             {t("Disconnecting")}
           </Title>
-          <List size="sm" spacing={4}>
-            <List.Item>
-              {t("Claude Code: run")} <Code>claude mcp remove docmost</Code>{" "}
-              {t("or use")} <Code>/mcp</Code> → <Code>Clear authentication</Code>.
-            </List.Item>
-            <List.Item>
-              {t(
-                "Access tokens last one hour; the sign-in is renewed automatically for up to 30 days of use. To cut off every connected assistant immediately, ask a workspace admin to rotate the server's APP_SECRET (this also signs everyone out of Docmost).",
-              )}
-            </List.Item>
-          </List>
+          <Text size="sm" c="dimmed">
+            {t(
+              "Remove the server in your client (for example claude mcp remove docmost). Access tokens last one hour and renew automatically for up to 30 days of use. To cut off every connected assistant immediately, ask a workspace admin to rotate the server's APP_SECRET (this also signs everyone out of Docmost).",
+            )}
+          </Text>
         </div>
 
         <Text size="sm" c="dimmed">
-          {t("Looking for the tool list, VFS mount or API-key access?")}{" "}
+          {t("Looking for the tool list or VFS mount?")}{" "}
           <Anchor href="/settings/mcp-vfs" size="sm">
             {t("MCP Service & VFS")}
           </Anchor>{" "}
