@@ -5,6 +5,8 @@ defmodule DocmostMCP.HTTP do
 
       /mcp   → MCP streamable HTTP (`Noizu.MCP.Transport.StreamableHTTP.Plug`),
                gated by `DocmostMCP.Auth.SessionPlug`
+      /mcp/oauth/*, /.well-known/oauth-*
+             → OAuth authorization server + metadata (`DocmostMCP.OAuth`)
       else   → 404
 
   The edge proxy (mcp/Caddyfile) routes `{site}/mcp*` here without rewriting
@@ -36,7 +38,19 @@ defmodule DocmostMCP.HTTP do
   end
 
   @impl Plug
-  def call(%{path_info: ["mcp" | rest]} = conn, cfg) do
+  def call(%{path_info: path} = conn, cfg) when is_list(path) and path != [] do
+    if DocmostMCP.OAuth.handles?(path) do
+      # OAuth authorization server + RFC 9728/8414 metadata (unauthenticated by
+      # design — these endpoints are how a client obtains credentials).
+      DocmostMCP.OAuth.call(conn, [])
+    else
+      mcp_or_404(conn, cfg)
+    end
+  end
+
+  def call(conn, cfg), do: mcp_or_404(conn, cfg)
+
+  defp mcp_or_404(%{path_info: ["mcp" | rest]} = conn, cfg) do
     conn = %{conn | path_info: rest, script_name: conn.script_name ++ ["mcp"]}
 
     conn = SessionPlug.call(conn, cfg.session_plug)
@@ -48,7 +62,7 @@ defmodule DocmostMCP.HTTP do
     end
   end
 
-  def call(conn, _cfg) do
+  defp mcp_or_404(conn, _cfg) do
     conn
     |> put_resp_content_type("application/json")
     |> send_resp(404, Jason.encode!(%{error: "not found; MCP is served at /mcp"}))

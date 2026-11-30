@@ -33,6 +33,7 @@ defmodule DocmostMCP.Auth.SessionPlug do
 
       {:error, reason} ->
         conn
+        |> put_resp_header("www-authenticate", challenge(conn, reason))
         |> put_resp_content_type("application/json")
         |> send_resp(401, Jason.encode!(unauthorized_body(reason)))
         |> halt()
@@ -103,6 +104,17 @@ defmodule DocmostMCP.Auth.SessionPlug do
       ["Bearer " <> token | _] -> String.trim(token)
       ["bearer " <> token | _] -> String.trim(token)
       _ -> nil
+    end
+  end
+
+  # RFC 9728 §5.1 / MCP authorization: point clients at the protected-resource
+  # metadata so they can discover the authorization server and run the OAuth flow.
+  defp challenge(conn, reason) do
+    base = ~s(Bearer realm="docmost", resource_metadata="#{DocmostMCP.OAuth.resource_metadata_url(conn)}")
+
+    case reason do
+      :missing -> base
+      _ -> base <> ~s(, error="invalid_token")
     end
   end
 

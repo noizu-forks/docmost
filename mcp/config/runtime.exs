@@ -7,6 +7,7 @@ config :docmost_mcp,
   # Session-identity auth (fork integration): the shared APP_SECRET docmost
   # signs session JWTs with; HTTP streamable transport flags/port.
   app_secret: System.get_env("DOCMOST_APP_SECRET"),
+  public_url: System.get_env("DOCMOST_MCP_PUBLIC_URL"),
   allow_static_key: System.get_env("DOCMOST_MCP_ALLOW_STATIC_KEY") == "1",
   start_stdio:
     System.get_env("DOCMOST_MCP_STDIO", if(config_env() == :test, do: "false", else: "true")) ==

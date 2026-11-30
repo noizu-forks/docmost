@@ -52,6 +52,18 @@ defmodule DocmostMCP.Config do
     end
   end
 
+  @doc """
+  Public origin of the site (`https://docmost.example.com`, no trailing slash),
+  from `DOCMOST_MCP_PUBLIC_URL`. Advertised in OAuth metadata and
+  `WWW-Authenticate`. `nil` when unset (callers fall back to forwarded headers).
+  """
+  def public_url do
+    case Application.get_env(:docmost_mcp, :public_url) do
+      url when is_binary(url) and url != "" -> String.trim_trailing(url, "/")
+      _ -> nil
+    end
+  end
+
   def start_http?, do: Application.get_env(:docmost_mcp, :start_http, true)
 
   def http_port, do: Application.get_env(:docmost_mcp, :http_port, 4000)
