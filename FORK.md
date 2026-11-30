@@ -9,6 +9,7 @@ Each integration is structured so future upstream merges stay conflict-free:
 
 | Branch/PR | Feature | Paths |
 |---|---|---|
+| `feat/mcp-oauth` | MCP OAuth sign-in (RFC 9728/8414/7591, PKCE S256) + "Connect AI (MCP)" settings page | `mcp/lib/docmost_mcp/oauth*`, `apps/client/src/components/settings/pages/mcp-{connect-settings,authorize-bridge}.tsx` (+3-line edits in `App.tsx`, `settings-sidebar.tsx`) |
 | `feature/mcp-service` | MCP service (`{site}/mcp`, session-identity auth) | `mcp/` (subtree), `docker-compose.mcp.yml`, `FORK.md` (this file) |
 
 ## MCP service (`mcp/` subtree)
@@ -71,3 +72,25 @@ git subtree pull --prefix=mcp https://github.com/noizu-labs/docmost-mcp.git deve
 
   If that pull conflicts inside `mcp/`, the fork-local edits listed in
   `mcp/README.md` ("Fork integration" section) are what to re-apply.
+
+## MCP OAuth sign-in (`feat/mcp-oauth`)
+
+`claude mcp add --transport http docmost https://<site>/mcp` works with no
+pasted token: the 401 from `/mcp` carries `WWW-Authenticate: Bearer
+resource_metadata=...`, the client discovers the authorization server, registers
+itself (RFC 7591), and sends the user through the browser.
+
+- Endpoints (all in the sidecar, `DocmostMCP.OAuth`): `/.well-known/oauth-protected-resource[/mcp]`,
+  `/.well-known/oauth-authorization-server`, `/mcp/oauth/{register,authorize,token,revoke}`.
+  Only the two `/.well-known/` paths need their own ingress rule; the rest live under `/mcp`.
+- `/authorize` reuses the docmost login: reads the `authToken` cookie, else bounces to
+  `/login?redirect=/mcp-authorize?q=...` (client bridge route does a full-page load back),
+  then shows a consent page naming the signed-in user.
+- Stateless: client_ids, codes, refresh tokens are JWTs signed with a key derived from
+  `APP_SECRET`. Only mutable state is an in-memory spent/revoked `jti` set (`OAuth.Store`).
+- The access token is a docmost session JWT (`type: "access"`, 1 h, `mcp: true`, no
+  `sessionId`), so `SessionPlug` and docmost's own JWT strategy accept it unchanged.
+  Refresh tokens last 30 days (sliding). The Bearer-session/cookie paths still work.
+- `DOCMOST_MCP_PUBLIC_URL` sets the advertised origin (falls back to forwarded headers).
+- Hard revoke of all grants: rotate `APP_SECRET` (also signs everyone out).
+- Settings page: `/settings/account/mcp` ("Connect AI (MCP)"), visible to every user.

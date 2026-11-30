@@ -75,6 +75,11 @@ const groupedData: DataGroup[] = [
         path: "/settings/account/api-keys",
         feature: Feature.API_KEYS,
       },
+      {
+        label: "Connect AI (MCP)",
+        icon: IconPlugConnected,
+        path: "/settings/account/mcp",
+      },
     ],
   },
   {

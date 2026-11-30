@@ -73,6 +73,12 @@ const AiSettings = lazy(() => import("@/ee/ai/pages/ai-settings.tsx"));
 const McpVfsSettings = lazy(
   () => import("@/components/settings/pages/mcp-vfs-settings.tsx"),
 );
+const McpConnectSettings = lazy(
+  () => import("@/components/settings/pages/mcp-connect-settings.tsx"),
+);
+const McpAuthorizeBridge = lazy(
+  () => import("@/components/settings/pages/mcp-authorize-bridge.tsx"),
+);
 const BasePage = lazy(() => import("@/ee/base/pages/base-page.tsx"));
 const AuditLogs = lazy(() => import("@/ee/audit/pages/audit-logs.tsx"));
 const VerifiedPages = lazy(
@@ -110,6 +116,7 @@ export default function App() {
         <Route path={"/login/mfa"} element={<MfaChallengePage />} />
         <Route path={"/login/mfa/setup"} element={<MfaSetupRequiredPage />} />
         <Route path={"/oauth/consent"} element={<OAuthConsent />} />
+        <Route path={"/mcp-authorize"} element={<McpAuthorizeBridge />} />
 
         {!isCloud() && (
           <Route path={"/setup/register"} element={<SetupWorkspace />} />
@@ -171,6 +178,7 @@ export default function App() {
               path={"account/preferences"}
               element={<AccountPreferences />}
             />
+            <Route path={"account/mcp"} element={<McpConnectSettings />} />
             <Route path={"account/api-keys"} element={<UserApiKeys />} />
             <Route
               path={"account/api-keys/authorized-apps"}
