@@ -38,7 +38,7 @@ export default function SemtextThemePicker({
     <Select
       size="xs"
       w={200}
-      placeholder="Default theme"
+      placeholder="Follow app scheme"
       label="Theme"
       clearable
       data={themes}

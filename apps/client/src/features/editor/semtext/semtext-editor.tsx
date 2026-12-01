@@ -9,6 +9,7 @@ import {
   Button,
   Divider,
   Group,
+  SegmentedControl,
   Stack,
   Text,
 } from "@mantine/core";
@@ -28,6 +29,31 @@ import {
 } from "./semtext-api";
 
 const SAVE_DEBOUNCE_MS = 500;
+const VIEW_MODE_KEY = "semtext-view-mode";
+
+type SemtextViewMode = "code" | "split" | "render";
+const VIEW_MODES: { label: string; value: SemtextViewMode }[] = [
+  { label: "Code", value: "code" },
+  { label: "Split", value: "split" },
+  { label: "Render", value: "render" },
+];
+
+function loadViewMode(): SemtextViewMode {
+  try {
+    const stored = localStorage.getItem(VIEW_MODE_KEY);
+    return stored === "code" || stored === "render" ? stored : "split";
+  } catch {
+    return "split";
+  }
+}
+
+function saveViewMode(mode: SemtextViewMode): void {
+  try {
+    localStorage.setItem(VIEW_MODE_KEY, mode);
+  } catch {
+    // storage unavailable — view mode stays session-only
+  }
+}
 
 interface SemtextEditorProps {
   pageId: string;
@@ -49,6 +75,14 @@ export default function SemtextEditor({
       return null;
     }
   });
+
+  const [viewMode, setViewMode] = useState<SemtextViewMode>(loadViewMode);
+
+  const handleViewModeChange = useCallback((next: string) => {
+    const mode = next as SemtextViewMode;
+    setViewMode(mode);
+    saveViewMode(mode);
+  }, []);
 
   const debouncedSource = useDebouncedSource(source, SAVE_DEBOUNCE_MS);
   const sourceRef = useRef(source);
@@ -156,6 +190,12 @@ export default function SemtextEditor({
       )}
 
       <Group gap="sm" align="flex-end">
+        <SegmentedControl
+          size="xs"
+          data={VIEW_MODES}
+          value={viewMode}
+          onChange={handleViewModeChange}
+        />
         <SemtextThemePicker value={theme} onChange={handleThemeChange} />
         <SemtextSnippetPalette onInsert={insertSnippet} />
         <Group gap="xs" ml="auto">
@@ -178,13 +218,17 @@ export default function SemtextEditor({
         className="semtext-split"
         style={{ display: "flex", gap: 12, height: "70vh" }}
       >
-        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-          <SemtextSourceEditor value={source} onChange={setSource} readOnly={!editable} />
-        </div>
-        <Divider orientation="vertical" />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <SemtextPreview source={debouncedSource ?? source} theme={theme} />
-        </div>
+        {viewMode !== "render" && (
+          <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+            <SemtextSourceEditor value={source} onChange={setSource} readOnly={!editable} />
+          </div>
+        )}
+        {viewMode === "split" && <Divider orientation="vertical" />}
+        {viewMode !== "code" && (
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <SemtextPreview source={debouncedSource ?? source} theme={theme} />
+          </div>
+        )}
       </div>
     </Stack>
   );

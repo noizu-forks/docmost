@@ -89,11 +89,14 @@ export function FullEditor({
     }
   }, [userPageEditMode, setCurrentPageEditMode]);
 
+  const isSemtext = contentFormat === "semtext";
   return (
     <Container
-      fluid={fullPageWidth}
-      size={!fullPageWidth && 900}
-      className={classes.editor}
+      // SemText pages always run fluid (split/render need the room) but are
+      // capped by a max-width in CSS so ultra-wide monitors stay sane.
+      fluid={isSemtext ? true : fullPageWidth}
+      size={!isSemtext && !fullPageWidth && 900}
+      className={isSemtext ? clsx(classes.editor, classes.semtextWide) : classes.editor}
       style={{ display: "flex", flexDirection: "column" }}
     >
       {editorToolbarEnabled && editable && isEditMode && (

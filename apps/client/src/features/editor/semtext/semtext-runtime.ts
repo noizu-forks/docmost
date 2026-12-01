@@ -52,8 +52,17 @@ export function renderSemtext(
   const SemText = getSemTextGlobal();
   if (SemText) {
     try {
-      if (typeof SemText.enhance === "function") {
-        SemText.enhance(container);
+      // The runtime's full upgrade pass is the ordered trio exported by the
+      // bundled semtext.js (there is no bare `enhance` global): core fallback
+      // handlers, the markdown block scan, then the reading/chrome pass last.
+      for (const pass of [
+        "enhanceCore",
+        "enhanceMdDocument",
+        "enhanceReading",
+      ] as const) {
+        if (typeof SemText[pass] === "function") {
+          SemText[pass](container);
+        }
       }
     } catch (err) {
       // Rendering must never break the editor; degraded preview is fine.

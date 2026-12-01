@@ -23,3 +23,9 @@
     }
 }
 
+
+/* SemText pages run in a fluid container; cap the width so ultra-wide
+   monitors don't stretch lines absurdly. */
+.semtextWide {
+    max-width: 1600px;
+}
