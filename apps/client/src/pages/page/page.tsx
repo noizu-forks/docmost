@@ -171,6 +171,7 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
           key={page.id}
           pageId={page.id}
           title={page.title}
+          contentFormat={page.contentFormat}
           content={page.content}
           slugId={page.slugId}
           spaceSlug={page?.space?.slug}

@@ -22,6 +22,7 @@ import { TransclusionLookupProvider } from "@/features/editor/components/transcl
 import LightboxView, {
   getLightboxClickRequest,
 } from "@/features/editor/components/common/lightbox-view";
+import SemtextReadonlyViewer from "@/features/editor/semtext/semtext-readonly-viewer";
 
 interface PageEditorProps {
   title: string;
@@ -111,6 +112,26 @@ export default function ReadonlyPageEditor({
       showOnlyWhenEditable: false,
     }),
   ];
+
+  // SemText pages carry a stub PM doc; render the scoped viewer instead.
+  if (content && (content as any).type === "semtext-stub" && pageId) {
+    return (
+      <TransclusionLookupProvider shareId={shareId} spaceSlug={spaceSlug}>
+        <div className="page-title">
+          <EditorProvider
+            editable={false}
+            immediatelyRender={true}
+            textDirection="auto"
+            extensions={titleExtensions}
+            content={title}
+          ></EditorProvider>
+        </div>
+        {byline}
+        <SemtextReadonlyViewer pageId={pageId} />
+        {trailingSpace && <div style={{ paddingBottom: "20vh" }}></div>}
+      </TransclusionLookupProvider>
+    );
+  }
 
   return (
     <TransclusionLookupProvider shareId={shareId} spaceSlug={spaceSlug}>

@@ -74,6 +74,10 @@ export default defineConfig(({ mode }) => {
           ws: true,
           rewriteWsOrigin: true,
         },
+        "/semtext-assets": {
+          target: APP_URL,
+          changeOrigin: false,
+        },
       },
     },
   };

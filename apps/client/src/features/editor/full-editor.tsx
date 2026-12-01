@@ -27,6 +27,7 @@ import { DeletedPageBanner } from "@/features/page/trash/components/deleted-page
 import clsx from "clsx";
 import { currentPageEditModeAtom } from "@/features/editor/atoms/editor-atoms.ts";
 import { EmptyPageGetStarted } from "@/features/editor/components/empty-page/empty-page-get-started";
+import SemtextEditor from "@/features/editor/semtext/semtext-editor";
 
 const MemoizedTitleEditor = React.memo(TitleEditor);
 const MemoizedPageEditor = React.memo(PageEditor);
@@ -47,6 +48,7 @@ export interface FullEditorProps {
   pageId: string;
   slugId: string;
   title: string;
+  contentFormat?: string;
   content: string;
   spaceSlug: string;
   editable: boolean;
@@ -59,6 +61,7 @@ export function FullEditor({
   pageId,
   title,
   slugId,
+  contentFormat,
   content,
   spaceSlug,
   editable,
@@ -109,13 +112,19 @@ export function FullEditor({
         contributors={contributors}
         readOnly={!editable}
       />
-      <MemoizedPageEditor
-        pageId={pageId}
-        editable={editable}
-        content={content}
-        canComment={canComment}
-      />
-      <EmptyPageGetStarted pageId={pageId} editable={editable} />
+      {contentFormat === "semtext" ? (
+        <SemtextEditor pageId={pageId} editable={editable} />
+      ) : (
+        <>
+          <MemoizedPageEditor
+            pageId={pageId}
+            editable={editable}
+            content={content}
+            canComment={canComment}
+          />
+          <EmptyPageGetStarted pageId={pageId} editable={editable} />
+        </>
+      )}
     </Container>
   );
 }

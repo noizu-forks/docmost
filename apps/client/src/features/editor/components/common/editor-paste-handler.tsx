@@ -5,6 +5,7 @@ import { uploadPdfAction } from "../pdf/upload-pdf-action";
 import { createMentionAction } from "@/features/editor/components/link/internal-link-paste.ts";
 import { INTERNAL_LINK_REGEX } from "@/lib/constants.ts";
 import { Editor } from "@tiptap/core";
+import { stripSemtextFromPaste } from "@/features/editor/semtext/semtext-paste-guard";
 import {
   getAttachmentInfo,
   uploadFile,
@@ -28,6 +29,10 @@ export const handlePaste = (
   pageId: string,
   creatorId?: string,
 ) => {
+  if (stripSemtextFromPaste(editor, event)) {
+    return true;
+  }
+
   const clipboardData = event.clipboardData.getData("text/plain");
 
   if (INTERNAL_LINK_REGEX.test(clipboardData)) {

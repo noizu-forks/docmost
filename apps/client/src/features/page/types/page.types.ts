@@ -4,6 +4,7 @@ export interface IPage {
   id: string;
   slugId: string;
   title: string;
+  contentFormat?: string;
   content: string;
   icon: string;
   coverPhoto: string;
