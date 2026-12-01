@@ -115,6 +115,17 @@ export function extractUserMentionIdsFromJson(json: any): string[] {
 }
 
 export function getProsemirrorContent(content: any) {
+  // SemText pages carry a `{"type":"semtext-stub"}` marker in `content`, not a
+  // ProseMirror doc — consumers (duplicate/share/export) get an empty doc and
+  // the real source lives in `text_content`.
+  if (
+    content &&
+    typeof content === 'object' &&
+    !Array.isArray(content) &&
+    (content as any).type === 'semtext-stub'
+  ) {
+    content = undefined;
+  }
   return (
     content ?? {
       type: 'doc',

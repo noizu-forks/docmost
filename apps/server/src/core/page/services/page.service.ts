@@ -20,6 +20,7 @@ import { generateJitteredKeyBetween } from 'fractional-indexing-jittered';
 import { MovePageDto } from '../dto/move-page.dto';
 import { generateSlugId } from '../../../common/helpers';
 import { getPageTitle } from '../../../common/helpers';
+import { SEMTEXT_STUB } from '../../semtext/semtext-validation';
 import { executeTx } from '@docmost/db/utils';
 import { AttachmentRepo } from '@docmost/db/repos/attachment/attachment.repo';
 import { v7 as uuid7 } from 'uuid';
@@ -567,8 +568,40 @@ export class PageService {
 
     const insertablePages: InsertablePage[] = await Promise.all(
       pages.map(async (page) => {
-        const pageContent = getProsemirrorContent(page.content);
         const pageFromMap = pageMap.get(page.id);
+
+        // SemText pages: copy the raw source verbatim; no ProseMirror/Yjs.
+        if (page.contentFormat === 'semtext') {
+          let semtextTitle = page.title;
+          if (isDuplicateInSameSpace && page.id === rootPage.id) {
+            semtextTitle = `Copy of ${getPageTitle(page.title)}`;
+          }
+          return {
+            id: pageFromMap.newPageId,
+            slugId: pageFromMap.newSlugId,
+            title: semtextTitle,
+            icon: page.icon,
+            content: SEMTEXT_STUB,
+            contentFormat: 'semtext',
+            textContent: page.textContent ?? '',
+            ydoc: null,
+            position: page.id === rootPage.id ? nextPosition : page.position,
+            spaceId: spaceId,
+            workspaceId: page.workspaceId,
+            creatorId: authUser.id,
+            lastUpdatedById: authUser.id,
+            parentPageId:
+              page.id === rootPage.id
+                ? isDuplicateInSameSpace
+                  ? rootPage.parentPageId
+                  : null
+                : page.parentPageId
+                  ? pageMap.get(page.parentPageId)?.newPageId
+                  : null,
+          } as InsertablePage;
+        }
+
+        const pageContent = getProsemirrorContent(page.content);
 
         const doc = jsonToNode(pageContent);
         const prosemirrorDoc = removeMarkTypeFromDoc(doc, 'comment');

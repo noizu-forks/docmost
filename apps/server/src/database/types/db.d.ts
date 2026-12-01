@@ -312,6 +312,7 @@ export interface PageHistory {
 
 export interface Pages {
   content: Json | null;
+  contentFormat: Generated<string>;
   contributorIds: Generated<string[] | null>;
   coverPhoto: string | null;
   createdAt: Generated<Timestamp>;

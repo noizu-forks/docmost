@@ -11,6 +11,7 @@ import { GrantsMapper } from './access/grants.mapper';
 import { PageAccessController } from './access/page-access.controller';
 import { PageContentController } from './pages/page-content.controller';
 import { PagesController } from './pages/pages.controller';
+import { SemtextPageController } from './pages/semtext-page.controller';
 import { SharesController } from './shares/shares.controller';
 import { SpacesController } from './spaces/spaces.controller';
 import { SearchController } from './search/search.controller';
@@ -35,6 +36,7 @@ import { SearchController } from './search/search.controller';
     SpacesController,
     PagesController,
     PageContentController,
+    SemtextPageController,
     SharesController,
     PageAccessController,
     SearchController,

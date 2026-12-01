@@ -29,6 +29,7 @@ export class PageRepo {
     'id',
     'slugId',
     'title',
+    'contentFormat',
     'icon',
     'coverPhoto',
     'position',
@@ -504,6 +505,7 @@ export class PageRepo {
             'parentPageId',
             'spaceId',
             'workspaceId',
+            'contentFormat',
             'createdAt',
             'updatedAt',
           ])
@@ -522,6 +524,7 @@ export class PageRepo {
                 'p.parentPageId',
                 'p.spaceId',
                 'p.workspaceId',
+                'p.contentFormat',
                 'p.createdAt',
                 'p.updatedAt',
               ])
@@ -561,6 +564,7 @@ export class PageRepo {
               'pages.parentPageId',
               'pages.spaceId',
               'pages.workspaceId',
+              'pages.contentFormat',
               sql<boolean>`page_access.id IS NOT NULL`.as('isRestricted'),
             ])
             .$if(opts?.includeContent, (qb) => qb.select('pages.content'))
@@ -580,6 +584,7 @@ export class PageRepo {
                   'p.parentPageId',
                   'p.spaceId',
                   'p.workspaceId',
+                  'p.contentFormat',
                   sql<boolean>`page_access.id IS NOT NULL`.as('isRestricted'),
                 ])
                 .$if(opts?.includeContent, (qb) => qb.select('p.content'))
@@ -625,6 +630,7 @@ export class PageRepo {
             'pages.parentPageId',
             'pages.spaceId',
             'pages.workspaceId',
+            'pages.contentFormat',
             sql<boolean>`page_access.id IS NOT NULL`.as('isRestricted'),
           ])
           .where('pages.spaceId', '=', spaceId)
@@ -644,6 +650,7 @@ export class PageRepo {
                 'p.parentPageId',
                 'p.spaceId',
                 'p.workspaceId',
+                'p.contentFormat',
                 sql<boolean>`page_access.id IS NOT NULL`.as('isRestricted'),
               ])
               .where('p.deletedAt', 'is', null)
