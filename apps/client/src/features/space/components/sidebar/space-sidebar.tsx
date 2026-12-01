@@ -11,7 +11,9 @@ import {
   IconDots,
   IconEye,
   IconEyeOff,
+  IconCode,
   IconFileExport,
+  IconFileText,
   IconHome,
   IconPlus,
   IconSearch,
@@ -83,6 +85,10 @@ export function SpaceSidebar() {
 
   function handleCreatePage() {
     handleCreate(null);
+  }
+
+  function handleCreateSemtextPage() {
+    handleCreate(null, "semtext");
   }
 
   return (
@@ -162,24 +168,46 @@ export function SpaceSidebar() {
               SpaceCaslAction.Manage,
               SpaceCaslSubject.Page,
             ) && (
-              <UnstyledButton
-                className={classes.menu}
-                onClick={() => {
-                  handleCreatePage();
-                  if (mobileSidebarOpened) {
-                    toggleMobileSidebar();
-                  }
-                }}
+              <Menu
+                width={200}
+                shadow="md"
+                position="right-start"
+                withinPortal
               >
-                <div className={classes.menuItemInner}>
-                  <IconPlus
-                    size={18}
-                    className={classes.menuItemIcon}
-                    stroke={2}
-                  />
-                  <span>{t("New page")}</span>
-                </div>
-              </UnstyledButton>
+                <Menu.Target>
+                  <UnstyledButton
+                    className={classes.menu}
+                    onClick={() => {
+                      if (mobileSidebarOpened) {
+                        toggleMobileSidebar();
+                      }
+                    }}
+                  >
+                    <div className={classes.menuItemInner}>
+                      <IconPlus
+                        size={18}
+                        className={classes.menuItemIcon}
+                        stroke={2}
+                      />
+                      <span>{t("New page")}</span>
+                    </div>
+                  </UnstyledButton>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Item
+                    leftSection={<IconFileText size={16} />}
+                    onClick={handleCreatePage}
+                  >
+                    {t("Page")}
+                  </Menu.Item>
+                  <Menu.Item
+                    leftSection={<IconCode size={16} />}
+                    onClick={handleCreateSemtextPage}
+                  >
+                    {t("SemText page")}
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
             )}
           </div>
         </div>
