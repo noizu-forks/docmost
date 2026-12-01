@@ -2,5 +2,5 @@
 // Source schema: https://semtext.noizu.com/schemas/semtext.schema.json (specVersion 0.7)
 export const SEMTEXT_SPEC_VERSION = "0.7";
 export const SEMTEXT_SCHEMA_ID = "https://semtext.noizu.com/schemas/semtext.schema.json";
-export const SEMTEXT_CORE_BLOCK_TAGS: readonly string[] = ["sem-section","sem-note","sem-list","sem-table","sem-tldr","sem-code","sem-md","sem-highlight","sem-guard-rails","sem-guard-rail","sem-faqs","sem-faq","sem-reference","sem-procedure","sem-step","sem-reader"];
+export const SEMTEXT_CORE_BLOCK_TAGS: readonly string[] = ["sem-enhanced-document","sem-section","sem-note","sem-list","sem-table","sem-tldr","sem-code","sem-md","sem-highlight","sem-guard-rails","sem-guard-rail","sem-faqs","sem-faq","sem-reference","sem-procedure","sem-step","sem-reader"];
 export const SEMTEXT_ALLOWED_INLINE_TAGS: readonly string[] = ["a","abbr","b","blockquote","br","code","del","div","em","figcaption","figure","h1","h2","h3","h4","h5","h6","hr","i","img","ins","li","mark","ol","p","pre","s","small","span","strong","sub","sup","table","tbody","td","tfoot","th","thead","tr","ul"];

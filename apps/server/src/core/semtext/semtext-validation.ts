@@ -69,7 +69,7 @@ export function validateSemtextSource(html: string): SemtextValidationResult {
   $('[data-sem-upgraded]').removeAttr('data-sem-upgraded');
 
   $('*').each((_i, el) => {
-    const tag = (el.tagName || '').toLowerCase();
+    const tag = ((el as unknown as { tagName?: string }).tagName || '').toLowerCase();
     if (!tag || tag === 'body' || tag === 'html' || tag === 'head') return;
     if (FORBIDDEN_TAGS.has(tag) && !forbidden) {
       forbidden = tag;

@@ -13,6 +13,7 @@ const SCHEMA_PATH = join(SEMTEXT_ROOT, 'spec/schema/semtext.schema.json');
 // Core block tier (approved plan). Each entry is a `sem-*` tag whose $def is
 // expected (without the prefix) in the schema; missing names fail the run.
 const CORE_BLOCK_TIER = [
+  'sem-enhanced-document', // document root ($def: 'document')
   'sem-section',
   'sem-note',
   'sem-list',
@@ -53,9 +54,11 @@ out.schemaId = schema.$id ?? null;
 out.specVersion = schema['x-semtext']?.specVersion ?? null;
 
 const defs = new Set(Object.keys(schema.$defs ?? {}));
-const missing = CORE_BLOCK_TIER.filter(
-  (t) => !defs.has(t.replace(/^sem-/, '')) && !defs.has(t),
-);
+const defAliases = { 'sem-enhanced-document': 'document' };
+const missing = CORE_BLOCK_TIER.filter((t) => {
+  const def = defAliases[t] ?? t.replace(/^sem-/, '');
+  return !defs.has(def) && !defs.has(t);
+});
 if (missing.length) {
   console.error('Tags not found in schema $defs:', missing);
   process.exit(1);
