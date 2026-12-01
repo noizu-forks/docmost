@@ -245,11 +245,41 @@ defmodule DocmostMCP.OAuth do
     end
   end
 
+  # Same-site check for the consent POST (a plain HTML form submit, so no CORS
+  # preflight applies). Browsers do not always send `Origin` on a same-site form
+  # post, and privacy settings often strip `Referer`, so neither header alone is
+  # a reliable signal; the real anti-CSRF guard is the signed `req` token, which
+  # is bound to the session user (`claims["sub"] == req["sub"]` in `decide/1`).
+  # A header that IS present must be same-site (host AND scheme must match the
+  # configured public URL); absent headers are allowed and rely on the token.
   defp check_origin(conn) do
-    case get_req_header(conn, "origin") do
-      [] -> :ok
-      ["null" | _] -> {:error, "Cross-origin request rejected."}
-      [origin | _] -> if origin == public_url(conn), do: :ok, else: {:error, "Cross-origin request rejected."}
+    with :ok <- check_header(conn, "origin"),
+         :ok <- check_header(conn, "referer") do
+      :ok
+    end
+  end
+
+  defp check_header(conn, name) do
+    case get_req_header(conn, name) do
+      [] ->
+        :ok
+
+      ["null" | _] ->
+        # Privacy-restricted browsers (Safari ITP) and cross-site redirect
+        # chains send `Origin: null` even on a same-site form POST. Treat it
+        # like an absent header: the signed, user-bound `req` token is the
+        # anti-CSRF guard, so this is safe.
+        :ok
+
+      [value | _] ->
+        %URI{host: host, scheme: scheme} = URI.parse(value)
+        expected = URI.parse(public_url(conn))
+
+        if host == expected.host and scheme == expected.scheme do
+          :ok
+        else
+          {:error, "Cross-origin request rejected."}
+        end
     end
   end
 

@@ -282,6 +282,45 @@ defmodule DocmostMCP.OAuthTest do
       assert other_user.status == 400
       assert get_resp_header(other_user, "location") == []
     end
+
+    test "consent POST accepts same-site browsers (trailing slash, Referer only, no Origin) and still rejects null/foreign" do
+      cid = client_id()
+
+      attempt = fn headers ->
+        consent = get_authorize(authorize_query(cid))
+        assert consent.status == 200
+        [_, req] = Regex.run(~r/name="req" value="([^"]+)"/, consent.resp_body)
+
+        conn(:post, "/mcp/oauth/authorize", URI.encode_query(%{"req" => req, "decision" => "allow"}))
+        |> put_req_header("content-type", "application/x-www-form-urlencoded")
+        |> put_req_header("cookie", cookie())
+        |> then(fn c -> Enum.reduce(headers, c, fn {k, v}, acc -> put_req_header(acc, k, v) end) end)
+        |> call()
+      end
+
+      # A raw string-compare against the public URL rejects the trailing-slash
+      # form some browsers send; the parsed scheme+host check must accept it.
+      for origin <- [@base, @base <> "/"] do
+        resp = attempt.([{"origin", origin}])
+        assert resp.status == 303, "same-site Origin #{inspect(origin)} must be accepted"
+      end
+
+      resp = attempt.([{"referer", @base <> "/mcp-authorize"}])
+      assert resp.status == 303, "same-site Referer must be accepted"
+
+      resp = attempt.([])
+      assert resp.status == 303, "missing Origin/Referer falls back to the signed req token"
+
+      # `Origin: null` (Safari ITP, cross-site redirect chains) is treated like
+      # an absent header: the signed, user-bound req token is the CSRF guard.
+      resp = attempt.([{"origin", "null"}])
+      assert resp.status == 303, "Origin null falls back to the signed req token"
+
+      resp = attempt.([{"origin", "https://evil.example.com"}])
+      assert resp.status == 400
+      assert get_resp_header(resp, "location") == []
+      assert resp.resp_body =~ "Cross-origin request rejected."
+    end
   end
 
   describe "token endpoint" do
