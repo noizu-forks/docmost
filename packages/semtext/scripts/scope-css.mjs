@@ -1,0 +1,179 @@
+#!/usr/bin/env node
+// Rewrites upstream SemText theme CSS for Docmost embedding:
+//   :is(sem-x,.sem-x) selectors      -> prefixed with .semtext-root
+//   :root[...] / [data-sem-theme...] -> anchored at .semtext-root
+//   body{...} / html{...} rules      -> DROPPED (never rewritten)
+// Bundles vocabulary + themes into one CSS file plus a themes.json picker list,
+// and copies dist/semtext.js into apps/server/src/core/semtext/assets/.
+// The semtext.dev repo is a read-only input; artifacts are committed here.
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
+const SEMTEXT_ROOT =
+  process.env.SEMTEXT_ROOT ??
+  '/Users/keithbrings/Work/Space/Noizu/Projects/semtext.dev';
+const THEMES_DIR = join(SEMTEXT_ROOT, 'themes');
+const OUT_DIR = join(ROOT, 'apps/server/src/core/semtext/assets');
+
+// Themes bundled (v0.7 tier). _v06.css is the retired v0.6 fallback tier — skipped.
+const THEMES = [
+  '_default',
+  'editorial-settings',
+  'minimal-tech-light',
+  'newsprint',
+  'nocturne-console',
+  'organic-warm',
+];
+const VOCABULARY = '_vocabulary.css';
+
+/* ---------------- CSS transform ---------------- */
+
+function transformSelector(sel) {
+  const s = sel.trim();
+  if (!s) return null;
+  // Drop body/html selectors; but the _default theme's
+  // html:not([data-sem-theme]) is the missing-theme fallback — keep it
+  // anchored at the container.
+  if (/^html:not\(\[data-sem-theme\]\)/.test(s)) {
+    return s.replace(/^html:not\(\[data-sem-theme\]\)/, '.semtext-root:not([data-sem-theme])');
+  }
+  if (/^(?:html|body)\b/.test(s) || s === ':root' || s.startsWith(':root,')) {
+    return null;
+  }
+  // Theme token selectors: [data-sem-theme...] -> .semtext-root[data-sem-theme...]
+  if (s.startsWith('[data-sem-theme')) {
+    return '.semtext-root' + s;
+  }
+  // :root[...] (e.g. :root[data-sem-type="s"]) -> anchored at the container.
+  if (s.startsWith(':root')) {
+    return s.replace(/^:root/, '.semtext-root');
+  }
+  // Vocabulary component selectors and anything else touching sem- vocabulary.
+  if (s.includes(':is(sem-') || s.includes('.sem-') || s.includes('sem-')) {
+    return '.semtext-root ' + s;
+  }
+  // Non-vocabulary selectors (rare) pass through untouched.
+  return s;
+}
+
+/** Split a stylesheet into top-level rules; handles @media nesting one level deep. */
+function splitRules(css) {
+  const rules = [];
+  let i = 0;
+  const len = css.length;
+  while (i < len) {
+    // strip leading whitespace/comments into out later; find next {
+    const braceAt = css.indexOf('{', i);
+    if (braceAt === -1) break;
+    const prelude = css.slice(i, braceAt);
+    if (prelude.trim().startsWith('@') && !prelude.trim().startsWith('@font-face')) {
+      // find matching close brace with nesting
+      let depth = 1;
+      let j = braceAt + 1;
+      while (j < len && depth > 0) {
+        if (css[j] === '{') depth++;
+        else if (css[j] === '}') depth--;
+        j++;
+      }
+      rules.push({ atRule: prelude.trim(), body: css.slice(braceAt + 1, j - 1) });
+      i = j;
+    } else {
+      const closeAt = css.indexOf('}', braceAt);
+      if (closeAt === -1) break;
+      rules.push({ selector: prelude, body: css.slice(braceAt + 1, closeAt) });
+      i = closeAt + 1;
+    }
+  }
+  return rules;
+}
+
+/** Split a selector list on commas at paren-depth 0 (:is(a,b) keeps its commas). */
+function splitSelectorList(sel) {
+  const parts = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of sel) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) {
+      parts.push(cur);
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts;
+}
+
+function transformCss(rawCss) {
+  // Strip /* */ comments first — theme comments contain braces that would
+  // corrupt brace-counting in splitRules.
+  const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = splitRules(css);
+  const chunks = [];
+  for (const rule of rules) {
+    if (rule.atRule) {
+      const inner = splitRules(rule.body)
+        .map((r) => {
+          if (r.atRule) return null; // deeper nesting: skip
+          const sel = splitSelectorList(r.selector)
+            .map(transformSelector)
+            .filter(Boolean)
+            .join(', ');
+          return sel ? `${sel} {${r.body}}` : null;
+        })
+        .filter(Boolean)
+        .join('\n');
+      if (inner) chunks.push(`${rule.atRule} {\n${inner}\n}`);
+      continue;
+    }
+    const selectors = splitSelectorList(rule.selector)
+      .map(transformSelector)
+      .filter(Boolean);
+    if (selectors.length === 0) continue;
+    chunks.push(`${selectors.join(', ')} {${rule.body}}`);
+  }
+  return chunks.join('\n\n');
+}
+
+/* ---------------- Bundle ---------------- */
+
+mkdirSync(OUT_DIR, { recursive: true });
+const parts = [
+  `/* SemText scoped stylesheet — GENERATED by packages/semtext/scripts/scope-css.mjs. Do not edit. */`,
+  `/* Source: ${SEMTEXT_ROOT}/themes (specVersion 0.7 tier). body/html rules dropped, all selectors scoped under .semtext-root. */`,
+];
+for (const theme of THEMES) {
+  const css = readFileSync(join(THEMES_DIR, `${theme}.css`), 'utf8');
+  parts.push(`\n/* ---- theme: ${theme} ---- */\n${transformCss(css)}`);
+}
+const vocab = readFileSync(join(THEMES_DIR, VOCABULARY), 'utf8');
+parts.push(`\n/* ---- vocabulary ---- */\n${transformCss(vocab)}`);
+
+const bundled = parts.join('\n');
+writeFileSync(join(OUT_DIR, 'semtext.css'), bundled + '\n');
+
+const runtime = readFileSync(join(SEMTEXT_ROOT, 'dist/semtext.js'), 'utf8');
+writeFileSync(join(OUT_DIR, 'semtext.js'), runtime);
+
+writeFileSync(
+  join(OUT_DIR, 'themes.json'),
+  JSON.stringify({ themes: THEMES }, null, 2) + '\n',
+);
+
+/* ---------------- Sanity check ---------------- */
+const check = bundled;
+const bodyRuleLeak = /(?:^|})\s*(?:html|body)[^{}]*\{/.test(check.replace(/@media[^{]*\{/g, '}'));
+const unscopedSem = check
+  .split('\n')
+  .filter((l) => /\{/.test(l) && !l.trim().startsWith('/*'))
+  .filter((l) => /:is\(sem-/.test(l) && !l.includes('.semtext-root'))
+  .length;
+
+console.log(`semtext.css: ${(bundled.length / 1024).toFixed(0)}KB, themes=${THEMES.length}`);
+console.log(`body/html rule leak: ${bodyRuleLeak ? 'FAIL' : 'none'}`);
+console.log(`unscoped :is(sem- selector lines: ${unscopedSem}`);
+if (bodyRuleLeak || unscopedSem > 0) process.exit(1);

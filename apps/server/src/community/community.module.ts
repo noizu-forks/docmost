@@ -12,6 +12,7 @@ import { PageAccessController } from './access/page-access.controller';
 import { PageContentController } from './pages/page-content.controller';
 import { PagesController } from './pages/pages.controller';
 import { SemtextPageController } from './pages/semtext-page.controller';
+import { SemtextAssetsModule } from '../core/semtext/semtext-assets.module';
 import { SharesController } from './shares/shares.controller';
 import { SpacesController } from './spaces/spaces.controller';
 import { SearchController } from './search/search.controller';
@@ -30,6 +31,7 @@ import { SearchController } from './search/search.controller';
     ShareModule,
     SpaceModule,
     SearchModule,
+    SemtextAssetsModule,
   ],
   controllers: [
     ApiKeyController,
