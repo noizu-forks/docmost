@@ -29,6 +29,10 @@ export class CreatePageDto {
   @IsOptional()
   content?: string | object;
 
+  @IsOptional()
+  @IsIn(['semtext'])
+  contentFormat?: 'semtext';
+
   @ValidateIf((o) => o.content !== undefined)
   @Transform(({ value }) => value?.toLowerCase() ?? 'json')
   @IsIn(['json', 'markdown', 'html'])

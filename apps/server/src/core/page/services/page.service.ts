@@ -21,6 +21,7 @@ import { MovePageDto } from '../dto/move-page.dto';
 import { generateSlugId } from '../../../common/helpers';
 import { getPageTitle } from '../../../common/helpers';
 import { SEMTEXT_STUB } from '../../semtext/semtext-validation';
+import { SEMTEXT_STARTER_SOURCE } from '../../semtext/semtext-starter';
 import { executeTx } from '@docmost/db/utils';
 import { AttachmentRepo } from '@docmost/db/repos/attachment/attachment.repo';
 import { v7 as uuid7 } from 'uuid';
@@ -119,6 +120,33 @@ export class PageService {
     let textContent = undefined;
     let ydoc = undefined;
 
+    // SemText pages: no ProseMirror/Yjs pipeline. The source HTML starts in
+    // textContent with a stub `content` and no ydoc, mirroring the copy path.
+    if (createPageDto.contentFormat === 'semtext') {
+      const page = await this.pageRepo.insertPage({
+        slugId: generateSlugId(),
+        title: createPageDto.title,
+        position: await this.nextPagePosition(
+          createPageDto.spaceId,
+          parentPageId,
+        ),
+        icon: createPageDto.icon,
+        parentPageId,
+        spaceId: createPageDto.spaceId,
+        creatorId: userId,
+        workspaceId,
+        lastUpdatedById: userId,
+        isBase,
+        content: SEMTEXT_STUB,
+        contentFormat: 'semtext',
+        textContent: SEMTEXT_STARTER_SOURCE,
+        ydoc: null,
+      }, trx);
+
+      await this.addWatchers(createPageDto, page, userId, workspaceId, trx);
+      return page;
+    }
+
     if (createPageDto?.content && createPageDto?.format) {
       const prosemirrorJson = await this.parseProsemirrorContent(
         createPageDto.content,
@@ -149,6 +177,19 @@ export class PageService {
       ydoc,
     }, trx);
 
+    await this.addWatchers(createPageDto, page, userId, workspaceId, trx);
+
+    return page;
+  }
+
+  /** Shared watcher-attach tail shared by the markdown and semtext create paths. */
+  private async addWatchers(
+    createPageDto: { spaceId: string },
+    page: Page,
+    userId: string,
+    workspaceId: string,
+    trx?: KyselyTransaction,
+  ): Promise<void> {
     if (trx) {
       // Add the watcher inside the caller's transaction so the async worker
       // never inserts against an uncommitted page (FK violation on bases).
@@ -171,8 +212,6 @@ export class PageService {
           this.logger.warn(`Failed to queue add-page-watchers: ${err.message}`),
         );
     }
-
-    return page;
   }
 
   async nextPagePosition(spaceId: string, parentPageId?: string) {

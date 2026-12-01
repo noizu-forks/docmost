@@ -67,6 +67,13 @@ export class PersistenceExtension implements Extension {
       return;
     }
 
+    // SemText pages never get a Yjs document (phase 1d guard): serve an empty
+    // doc rather than converting the stub `content` into collab state.
+    if (page.contentFormat === 'semtext') {
+      this.logger.debug(`SemText page ${pageId}: no collab doc`);
+      return new Y.Doc();
+    }
+
     if (page.ydoc) {
       this.logger.debug(`ydoc loaded from db: ${pageId}`);
 
@@ -124,6 +131,14 @@ export class PersistenceExtension implements Extension {
 
         if (!page) {
           this.logger.error(`Page with id ${pageId} not found`);
+          return;
+        }
+
+        // SemText pages persist via the REST source API only (phase 1d guard):
+        // a collab write here would overwrite textContent with PM-JSON text.
+        if (page.contentFormat === 'semtext') {
+          this.logger.warn(`Skipping collab store for SemText page ${pageId}`);
+          page = null;
           return;
         }
 

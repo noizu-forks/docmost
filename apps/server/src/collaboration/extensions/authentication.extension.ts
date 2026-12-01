@@ -59,6 +59,15 @@ export class AuthenticationExtension implements Extension {
       throw new NotFoundException('Page not found');
     }
 
+    // SemText pages are solo-edit (last-write-wins REST saves) — never attach
+    // a Yjs document for them (phase 1d guard).
+    if (page.contentFormat === 'semtext') {
+      this.logger.debug(`SemText page rejected for collab attach: ${pageId}`);
+      throw new UnauthorizedException(
+        'SemText pages are not collaborative. Use the SemText editor.',
+      );
+    }
+
     const userSpaceRoles = await this.spaceMemberRepo.getUserSpaceRoles(
       user.id,
       page.spaceId,
